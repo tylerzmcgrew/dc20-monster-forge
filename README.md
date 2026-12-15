@@ -1,6 +1,6 @@
 # DC20 Monster Forge
 
-**In development** · Foundry VTT V13 / V14 · DC20 system **0.10.7.1**
+**0.1.0** · Foundry VTT V13 / V14 · DC20 system **0.10.7.1**
 
 A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that builds on DC20's own Monster Creator. DC20 already works out a monster's HP, damage and defenses from its level, tier, rank and role; this module adds what that leaves to you.
 
@@ -13,6 +13,16 @@ A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that builds on DC20
 - **Monster Forge Traits:** 124 monster traits written for this module.
 
 Stats come from the DC20 system's own monster tables, so they match the rules. Every ability and all art in this module are written or made for it.
+
+## Install
+
+In Foundry's **Add-on Modules** tab, choose **Install Module** and paste this manifest URL:
+
+```
+https://github.com/tylerzmcgrew/dc20-monster-forge/releases/latest/download/module.json
+```
+
+Needs the **DC20** system (0.10.7.1). The **DC20 Magic Pack** is recommended for the Magic Item Forge.
 
 ## Generate Monster
 
