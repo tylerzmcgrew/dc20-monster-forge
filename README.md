@@ -4,9 +4,13 @@
 
 A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that builds on DC20's own Monster Creator. DC20 already works out a monster's HP, damage and defenses from its level, tier, rank and role; this module adds what that leaves to you.
 
-## Planned features
+## Features
 
-- **Magic items:** a random magic item generator and a builder where you pick the properties.
+- **Generate Monster:** a finished DC20 monster from a name, type, role and level, with traits that fit.
+- **Reroll Traits:** swap any one trait on a monster for another that fits.
+- **Summoners:** monsters that come with their own summons and place them on the map.
+- **Magic Item Forge:** random or hand-built magic items that follow DC20's rules.
+- **Monster Forge Traits:** 124 monster traits written for this module.
 
 Stats come from the DC20 system's own monster tables, so they match the rules. Every ability and all art in this module are written or made for it.
 
@@ -18,6 +22,20 @@ GMs get a **Generate Monster** button in the Actors sidebar. Choose a name, crea
 - **Traits:** picked to fit both the creature type and the role, within DC20's trait points (4 + 2 x level, minus what the role and type changes cost). Most fit both, some fit only the type, a few generic ones fill in, and every monster gets a PD attack. Traits come from every installed compendium, so DC20's Monster Collection is used too if you have it.
 
 The monster opens when it is done. Edit it like any DC20 monster, or open it in DC20's Monster Creator to adjust it.
+
+## Magic Item Forge
+
+GMs get a **Magic Item** button in the Items sidebar. It opens the Magic Item Forge:
+
+- **PC level** sets the **Max Magic Power** to half the level, rounded up, as DC20 advises. You can change it.
+- **Random** picks a base item (weapon, armor, shield, spell focus or a worn item such as a ring, cloak or boots) and 1 to 3 magic properties within the limit. Tick **Cursed** or **Artifact** to allow those. It fills in the builder, so you can change anything before making it.
+- **Build** by picking a base item and adding properties from a searchable list of the ones that fit it. The window shows the Magic Power total and any broken rule, and only lets you make an item that follows DC20's rules:
+  - at most 3 properties (Artifact and Cursed ones don't count), and only one version of each (Minor, Moderate and Major count as one);
+  - at most one property with 0 Power and at most one Artifact property;
+  - consumable properties only on a Potion or Scroll, and weapon, armor, shield and focus properties only on those items.
+- **Make item** creates it in a **Magic Items** folder with DC20's own infusion code, so attunement, charges and effects work as DC20 intends. Its effects only work while the item is equipped (and attuned, if it needs it), as DC20's rules say.
+
+The magic properties come from the **DC20 Magic Pack** (or any other installed module that has DC20 magic properties); this module ships none of their text. Random leaves out properties that ask a question when applied (such as which damage type or spell) and the ones the Magic Pack marks as outdated; the builder offers them with a tag. DC20 has no rule for price or rarity by Magic Power, so the Forge leaves those for the GM.
 
 ## Summoners
 

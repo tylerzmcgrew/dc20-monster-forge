@@ -1,6 +1,7 @@
 {
   "DC20MF": {
     "generate": "Generate Monster",
-    "loaded": "DC20 Monster Forge is loaded."
+    "loaded": "DC20 Monster Forge is loaded.",
+    "magicItem": "Magic Item"
   }
 }

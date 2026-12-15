@@ -53,6 +53,13 @@
           "verified": "0.10.7.1"
         }
       }
+    ],
+    "recommends": [
+      {
+        "id": "dc20-magic-pack",
+        "type": "module",
+        "reason": "Its magic properties are used by the Magic Item Forge."
+      }
     ]
   },
   "url": "https://github.com/tylerzmcgrew/dc20-monster-forge",

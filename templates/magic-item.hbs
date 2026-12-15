@@ -1,0 +1,66 @@
+<section class="dc20mf-magic-body">
+  {{#if noProps}}
+  <p class="dc20mf-problem">No magic properties found. Turn on the DC20 Magic Pack (or another module with DC20 magic properties).</p>
+  {{/if}}
+
+  <div class="dc20mf-row">
+    <div class="form-group"><label>PC level</label>
+      <input type="number" name="level" min="0" max="20" value="{{s.level}}"></div>
+    <div class="form-group"><label data-tooltip="Half the PC's level, rounded up, as DC20 advises">Max Magic Power</label>
+      <input type="number" name="maxPower" min="0" value="{{s.maxPower}}"></div>
+  </div>
+  <div class="dc20mf-row">
+    <div class="form-group"><label>Kind</label>
+      <select name="group"><option value="">Any</option>
+        {{#each groups}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select></div>
+    <label class="checkbox"><input type="checkbox" name="allowCursed" {{#if s.allowCursed}}checked{{/if}}> Cursed</label>
+    <label class="checkbox"><input type="checkbox" name="allowArtifact" {{#if s.allowArtifact}}checked{{/if}}> Artifact</label>
+    <button type="button" data-action="random" class="dc20mf-random"><i class="fa-solid fa-dice"></i> Random</button>
+  </div>
+  <p class="hint">Random picks a base item and properties within the Max Magic Power. Cursed and Artifact are only used
+    when ticked. You can change anything below before making it.</p>
+
+  <hr>
+  <div class="form-group"><label>Base item</label>
+    <select name="baseId"><option value="">Choose...</option>
+      {{#each groups}}<optgroup label="{{label}}">
+        {{#each items}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </optgroup>{{/each}}
+    </select></div>
+  <div class="form-group"><label>Name</label><input type="text" name="name" value="{{s.name}}" placeholder="Item name"></div>
+
+  <h4>Magic properties <span class="dc20mf-power">Magic Power {{power}} of {{s.maxPower}}</span></h4>
+  <ol class="dc20mf-chosen">
+    {{#each chosen}}
+    <li data-uuid="{{uuid}}">
+      <img src="{{img}}" alt="">
+      <a data-action="openProp">{{name}}</a>
+      <span class="dc20mf-tags">{{tags}}</span>
+      {{#if variable}}<input type="number" data-power-for="{{uuid}}" min="{{min}}" value="{{power}}" data-tooltip="Variable Magic Power">
+      {{else}}<span class="dc20mf-pow">{{power}}</span>{{/if}}
+      <button type="button" data-action="remove" data-tooltip="Remove"><i class="fa-solid fa-xmark"></i></button>
+    </li>
+    {{else}}<li class="dc20mf-empty">None yet: press Random, or add some below.</li>{{/each}}
+  </ol>
+  {{#each problems}}<p class="dc20mf-problem">{{this}}</p>{{/each}}
+  <button type="button" data-action="create" class="dc20mf-create" {{#unless canCreate}}disabled{{/unless}}>
+    <i class="fa-solid fa-hammer"></i> Make item</button>
+
+  {{#if base}}
+  <hr>
+  <div class="form-group"><label>Add a property</label>
+    <input type="search" name="search" value="{{s.search}}" placeholder="Search {{available.length}} that fit"></div>
+  <ul class="dc20mf-props">
+    {{#each available}}
+    <li data-uuid="{{uuid}}" data-name="{{name}}" class="{{#if over}}over{{/if}}">
+      <img src="{{img}}" alt="">
+      <a data-action="openProp" data-tooltip="Read it">{{name}}</a>
+      <span class="dc20mf-tags">{{tags}}</span>
+      <span class="dc20mf-pow">{{power}}</span>
+      <button type="button" data-action="add" data-tooltip="Add"><i class="fa-solid fa-plus"></i></button>
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
+</section>
