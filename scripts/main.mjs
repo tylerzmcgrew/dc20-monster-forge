@@ -1,7 +1,8 @@
-export const MODULE_ID = "dc20-monster-forge";
+import { MODULE_ID } from "./constants.mjs";
+import { checkLibrary, rebuildTraitPack } from "./library/pack.mjs";
 
 Hooks.once("init", () => {
-  console.log(`${MODULE_ID} | init`);
+  game.modules.get(MODULE_ID).api = { checkLibrary, rebuildTraitPack };
 });
 
 Hooks.once("ready", () => {

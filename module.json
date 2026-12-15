@@ -19,6 +19,30 @@
   "styles": [
     "styles/forge.css"
   ],
+  "packs": [
+    {
+      "name": "traits",
+      "label": "Monster Forge Traits",
+      "type": "Item",
+      "path": "packs/traits",
+      "system": "dc20rpg",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      },
+      "flags": {}
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "DC20 Monster Forge",
+      "sorting": "a",
+      "color": "#4a2a1a",
+      "packs": [
+        "traits"
+      ]
+    }
+  ],
   "relationships": {
     "systems": [
       {
