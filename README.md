@@ -15,7 +15,7 @@ Stats come from the DC20 system's own monster tables, so they match the rules. E
 
 ## The trait library
 
-The **Monster Forge Traits** compendium holds 124 monster traits in DC20's own trait format: 8 for each of DC20's 14 creature types (Aberration to Undead) plus 12 that suit any type. Each has a trait-point cost, the roles it fits, and real automation where it can: attacks roll against PD or AD with DC20's scaled monster damage and ask for their saves, and passive traits change PD, AD or Speed.
+The **Monster Forge Traits** compendium holds 124 monster traits in DC20's own trait format: 8 to 10 for each of DC20's 14 creature types (Aberration to Undead) plus 8 that suit any type. Each has a trait-point cost, the roles it fits, and real automation where it can: attacks roll against PD or AD with DC20's scaled monster damage and ask for their saves, and passive traits change PD, AD or Speed.
 
 DC20's own **Monster Creator** uses them too: its trait browser lists them and its **Random Traits** button can pick them.
 
