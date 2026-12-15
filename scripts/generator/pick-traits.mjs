@@ -93,14 +93,15 @@ function groupPick(list) {
  * @param {number} o.budget     trait points to spend
  * @param {Item[]} [o.pool]     traits to choose from (default: every installed monster trait)
  * @param {Item[]} [o.keep]     traits already chosen (their cost is already out of the budget)
+ * @param {Function} [o.exclude] (item) => true for traits never to pick
  * @returns {Promise<Item[]>}   the chosen traits, without the kept ones
  */
-export async function pickTraits({ type, role, level, budget, pool, keep = [] }) {
+export async function pickTraits({ type, role, level, budget, pool, keep = [], exclude }) {
   pool ??= await allMonsterTraits();
   const taken = new Set(keep.map(i => i.name));
   const candidates = pool
     .map(item => ({ item, score: traitScore(item, type, role) }))
-    .filter(c => c.score > 0 && !taken.has(c.item.name));
+    .filter(c => c.score > 0 && !taken.has(c.item.name) && !exclude?.(c.item));
 
   const maxTraits = 5 + Math.ceil(level / 5);
   const minTraits = Math.min(4, maxTraits);
@@ -150,13 +151,13 @@ export async function pickTraits({ type, role, level, budget, pool, keep = [] })
  * @param {number} o.points     points available: the old trait's cost plus any unspent points
  * @returns {Promise<Item|null>}
  */
-export async function pickReplacement({ old, others, type, role, points, pool }) {
+export async function pickReplacement({ old, others, type, role, points, pool, exclude }) {
   pool ??= await allMonsterTraits();
   const taken = new Set([old.name, ...others.map(i => i.name)]);
   const kind = kindOf(old);
   const candidates = pool
     .map(item => ({ item, score: traitScore(item, type, role) }))
-    .filter(c => c.score > 0 && !taken.has(c.item.name) && traitCost(c.item) <= points);
+    .filter(c => c.score > 0 && !taken.has(c.item.name) && traitCost(c.item) <= points && !exclude?.(c.item));
   const attacks = others.filter(i => ATTACKS.has(kindOf(i))).length;
   const sameKind = candidates.filter(c => kindOf(c.item) === kind);
   const anyKind = candidates.filter(c => !(ATTACKS.has(kindOf(c.item)) && attacks >= 3) && traitCost(c.item) > 0);

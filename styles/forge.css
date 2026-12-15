@@ -10,3 +10,4 @@
 .dc20mf-reroll .dc20mf-meta { grid-column: 2; font-size: var(--font-size-12, 12px); opacity: 0.8; }
 .dc20mf-reroll .dc20mf-trait button { grid-column: 3; grid-row: 1 / span 2; width: auto; white-space: nowrap; }
 .dc20mf-reroll .hint { font-size: var(--font-size-12, 12px); opacity: 0.8; }
+.dc20mf-place-summons { margin-top: 6px; width: 100%; }

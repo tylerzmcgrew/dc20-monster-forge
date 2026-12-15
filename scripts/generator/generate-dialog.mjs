@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.mjs";
 import { buildMonster } from "./build-monster.mjs";
+import { buildSummoner } from "./summoner.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -20,7 +21,11 @@ function formHtml(last) {
       <div class="form-group"><label>Creature Type</label>
         <select name="type">${options(D.creatureTypes, last.type)}</select></div>
       <div class="form-group"><label>Role</label>
-        <select name="role">${options(D.creatureRoles, last.role)}</select></div>
+        <select name="role">${options({ ...D.creatureRoles, summoner: "Summoner" }, last.role)}</select></div>
+      <div class="form-group dc20mf-summon-only"><label>Summons</label>
+        <select name="summonType"><option value="">Same type</option>${options(D.creatureTypes, last.summonType)}</select></div>
+      <p class="hint dc20mf-summon-only">A Summoner is a DC20 Leader with a Summon trait, made with its own summon monster
+        (a Minion 2 levels lower). Both go in a folder named after it.</p>
       <div class="form-group"><label>Level</label>
         <input type="number" name="level" min="0" max="20" step="1" value="${Number(last.level) || 1}"></div>
       <div class="form-group"><label>Size</label>
@@ -54,6 +59,11 @@ export async function openGenerateDialog() {
       callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object
     }, { action: "cancel", label: "Cancel" }],
     render: (event, dialog) => {
+      const role = dialog.element.querySelector('select[name="role"]');
+      const toggle = () => dialog.element.querySelectorAll(".dc20mf-summon-only")
+        .forEach(e => e.style.display = role.value === "summoner" ? "" : "none");
+      role.addEventListener("change", () => { toggle(); dialog.setPosition({ height: "auto" }); });
+      toggle();
       dialog.element.querySelector(".dc20mf-browse")?.addEventListener("click", () => {
         const input = dialog.element.querySelector('input[name="img"]');
         new foundry.applications.apps.FilePicker.implementation({
@@ -67,18 +77,20 @@ export async function openGenerateDialog() {
 
   const level = Math.clamp(parseInt(result.level) || 0, 0, 20);
   const choice = {
-    name: result.name?.trim() || `${game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureTypes[result.type])} ${game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureRoles[result.role])}`,
-    type: result.type, role: result.role, level, size: result.size, tier: result.tier, rank: result.rank
+    name: result.name?.trim() || `${game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureTypes[result.type])} ${result.role === "summoner" ? "Summoner" : game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureRoles[result.role])}`,
+    type: result.type, role: result.role, level, size: result.size, tier: result.tier, rank: result.rank,
+    summonType: result.summonType || ""
   };
   await game.settings.set(MODULE_ID, "lastGenerate", { ...choice, name: "" });
 
   const notice = ui.notifications.info(`Generating ${choice.name}...`, { permanent: true });
   try {
-    const actor = await buildMonster({
+    const o = {
       ...choice,
       img: result.img?.trim() || null,
       description: result.description?.trim() ? `<p>${esc(result.description.trim())}</p>` : null
-    });
+    };
+    const actor = choice.role === "summoner" ? (await buildSummoner(o)).summoner : await buildMonster(o);
     actor.sheet.render(true);
     return actor;
   }

@@ -6,7 +6,6 @@ A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that builds on DC20
 
 ## Planned features
 
-- **Summoners:** monsters that come with their own summons, scaled to their level.
 - **Magic items:** a random magic item generator and a builder where you pick the properties.
 
 Stats come from the DC20 system's own monster tables, so they match the rules. Every ability and all art in this module are written or made for it.
@@ -19,6 +18,15 @@ GMs get a **Generate Monster** button in the Actors sidebar. Choose a name, crea
 - **Traits:** picked to fit both the creature type and the role, within DC20's trait points (4 + 2 x level, minus what the role and type changes cost). Most fit both, some fit only the type, a few generic ones fill in, and every monster gets a PD attack. Traits come from every installed compendium, so DC20's Monster Collection is used too if you have it.
 
 The monster opens when it is done. Edit it like any DC20 monster, or open it in DC20's Monster Creator to adjust it.
+
+## Summoners
+
+Pick **Summoner** in the Role list of Generate Monster, and optionally the creature type of its summons (the summoner's own type by default). You get two monsters in a folder named after the summoner:
+
+- **The summoner:** a DC20 Leader (more trait points, less damage) with a **Summon** trait: 2 AP, once per combat, calls 2 summons plus 1 more every 5 levels.
+- **Its summon:** a Minion 2 levels lower, built with the same DC20 math and its own traits.
+
+When the summoner uses Summon, the chat card gets a **Place Summons** button (GMs only). It puts the summons in free spaces within 3 Spaces of the summoner's token, never on the far side of a wall, and if the summoner is in combat adds them right after it in the initiative order. The Summon trait can't be rerolled.
 
 ## Reroll Traits
 

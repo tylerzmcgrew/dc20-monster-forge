@@ -4,11 +4,12 @@ import { openGenerateDialog } from "./generator/generate-dialog.mjs";
 import { buildMonster } from "./generator/build-monster.mjs";
 import { pickTraits, allMonsterTraits } from "./generator/pick-traits.mjs";
 import { openRerollDialog, rerollTrait } from "./generator/reroll-dialog.mjs";
+import { buildSummoner, placeSummons, addPlaceSummonsButton } from "./generator/summoner.mjs";
 
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "lastGenerate", { scope: "client", config: false, type: Object, default: {} });
   game.modules.get(MODULE_ID).api = { checkLibrary, rebuildTraitPack, openGenerateDialog, buildMonster, pickTraits, allMonsterTraits,
-    openRerollDialog, rerollTrait };
+    openRerollDialog, rerollTrait, buildSummoner, placeSummons };
 });
 
 Hooks.once("ready", () => {
@@ -41,3 +42,6 @@ Hooks.on("getActorSheetHeaderButtons", (sheet, buttons) => {
     onclick: () => openRerollDialog(sheet.actor)
   });
 });
+
+/** A Place Summons button on the chat card when a summoner uses its Summon trait. */
+Hooks.on("renderChatMessageHTML", (message, html) => addPlaceSummonsButton(message, html));

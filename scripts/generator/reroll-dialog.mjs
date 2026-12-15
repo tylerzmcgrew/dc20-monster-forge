@@ -21,12 +21,14 @@ export function monsterPoints(actor) {
  */
 export async function rerollTrait(actor, itemId) {
   const old = actor.items.get(itemId);
-  if ( !old ) return null;
+  if ( !old || old.getFlag(MODULE_ID, "summon") ) return null;
   const { left, traits } = monsterPoints(actor);
   const others = traits.filter(i => i.id !== itemId);
   const pick = await pickReplacement({
     old, others, type: actor.system.details.creatureType, role: actor.system.details.creatureRole,
-    points: traitCost(old) + Math.max(0, left)
+    points: traitCost(old) + Math.max(0, left),
+    // A summoner already has its own Summon trait.
+    exclude: actor.getFlag(MODULE_ID, "summoner") ? (i => /summon/i.test(i.name)) : null
   });
   if ( !pick ) return null;
   const data = pick.toObject();
@@ -77,7 +79,8 @@ export class RerollTraitsApp extends HandlebarsApplicationMixin(ApplicationV2) {
       traits: points.traits.map(i => ({
         id: i.id, name: i.name, img: i.img, cost: traitCost(i),
         kind: game.i18n.localize(D.monsterTraitTypes[i.system.monsterTrait?.traitType] ?? ""),
-        fit: FIT[traitScore(i, type, role)]
+        fit: i.getFlag(MODULE_ID, "summon") ? "made for this summoner" : FIT[traitScore(i, type, role)],
+        locked: Boolean(i.getFlag(MODULE_ID, "summon"))
       }))
     };
   }

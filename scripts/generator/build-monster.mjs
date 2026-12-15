@@ -89,6 +89,9 @@ function attributesFor(role, level) {
  * @param {string} [o.img]
  * @param {string} [o.description]   HTML for the monster's notes
  * @param {Folder} [o.folder]
+ * @param {object[]} [o.extraTraits]  item data for traits made for this monster (a summoner's Summon), listed first;
+ *                                    their cost comes out of the trait points
+ * @param {Function} [o.exclude]      (item) => true for library traits this monster must not get
  * @returns {Promise<Actor>}
  */
 export async function buildMonster(o) {
@@ -159,19 +162,22 @@ export async function buildMonster(o) {
 
   // Pick traits before creating anything, so a failure leaves no half-made actor behind.
   const budget = traitBudget(level, base) - baseTraitCost(base);
-  const traits = await pickTraits({ type: o.type, role: o.role, level, budget });
+  const extra = o.extraTraits ?? [];
+  const traits = await pickTraits({ type: o.type, role: o.role, level, budget: budget - extra.reduce((s, t) => s + traitCost(t), 0),
+    keep: extra, exclude: o.exclude });
 
   const actor = await Actor.implementation.create(data);
   await actor.monsterConfig.scaleToLevel();
   if ( reactionPoints ) await actor.monsterConfig.addReactionPoints();
-  await actor.createEmbeddedDocuments("Item", traits.map((t, index) => {
+  const extraData = extra.map((t, index) => ({ ...foundry.utils.deepClone(t), sort: (index + 1) * CONST.SORT_INTEGER_DENSITY }));
+  await actor.createEmbeddedDocuments("Item", [...extraData, ...traits.map((t, index) => {
     const obj = t.toObject();
-    obj.sort = (index + 1) * CONST.SORT_INTEGER_DENSITY;
+    obj.sort = (extra.length + index + 1) * CONST.SORT_INTEGER_DENSITY;
     obj._stats = { ...(obj._stats ?? {}), compendiumSource: t.uuid };
     foundry.utils.setProperty(obj, `flags.${MODULE_ID}.picked`, true);
     return obj;
-  }));
-  const spent = traits.reduce((sum, t) => sum + traitCost(t), 0);
+  })]);
+  const spent = [...extra, ...traits].reduce((sum, t) => sum + traitCost(t), 0);
   await actor.setFlag(MODULE_ID, "budget", { total: budget, spent });
   return actor;
 }
