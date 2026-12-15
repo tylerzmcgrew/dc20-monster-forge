@@ -7,3 +7,8 @@ node_modules/
 .idea/
 
 # Foundry VTT module repository
+
+# LevelDB working files
+packs/**/LOCK
+packs/**/LOG
+packs/**/LOG.old
