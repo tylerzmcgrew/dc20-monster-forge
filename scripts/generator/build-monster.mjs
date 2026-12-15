@@ -164,8 +164,9 @@ export async function buildMonster(o) {
   const actor = await Actor.implementation.create(data);
   await actor.monsterConfig.scaleToLevel();
   if ( reactionPoints ) await actor.monsterConfig.addReactionPoints();
-  await actor.createEmbeddedDocuments("Item", traits.map(t => {
+  await actor.createEmbeddedDocuments("Item", traits.map((t, index) => {
     const obj = t.toObject();
+    obj.sort = (index + 1) * CONST.SORT_INTEGER_DENSITY;
     obj._stats = { ...(obj._stats ?? {}), compendiumSource: t.uuid };
     foundry.utils.setProperty(obj, `flags.${MODULE_ID}.picked`, true);
     return obj;

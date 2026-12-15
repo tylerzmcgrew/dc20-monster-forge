@@ -1,0 +1,23 @@
+<section class="dc20mf-reroll-body">
+  {{#if ready}}
+  <p class="dc20mf-summary">
+    <strong>{{type}} {{role}}</strong> &middot; trait points: {{points.spent}} of {{points.total}} used
+  </p>
+  <ol class="dc20mf-traits">
+    {{#each traits}}
+    <li class="dc20mf-trait" data-item-id="{{id}}">
+      <img src="{{img}}" alt="">
+      <a class="dc20mf-name" data-action="open" data-tooltip="Open">{{name}}</a>
+      <span class="dc20mf-meta">{{kind}} &middot; {{cost}} pt &middot; fits: {{fit}}</span>
+      <button type="button" data-action="reroll" data-tooltip="Swap for another trait that fits"><i class="fa-solid fa-dice"></i> Reroll</button>
+    </li>
+    {{else}}
+    <li class="dc20mf-empty">This monster has no monster traits yet.</li>
+    {{/each}}
+  </ol>
+  <p class="hint">A reroll keeps the kind of trait (an attack stays an attack) when it can, fits the monster's type and role,
+    and never costs more than the old trait plus the points left.</p>
+  {{else}}
+  <p>Set this monster's creature type and role on its sheet first.</p>
+  {{/if}}
+</section>

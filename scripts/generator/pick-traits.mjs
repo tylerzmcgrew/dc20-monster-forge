@@ -139,3 +139,28 @@ export async function pickTraits({ type, role, level, budget, pool, keep = [] })
   }
   return chosen;
 }
+
+/**
+ * Picks one trait to replace `old` on a monster: same kind when possible (an attack stays an attack of the same defense),
+ * fitting the monster's type and role, and costing no more than the old trait plus the points the monster has left.
+ * @param {object} o
+ * @param {Item}   o.old        the trait being replaced
+ * @param {Item[]} o.others     the monster's other traits (kept, and never picked again)
+ * @param {string} o.type, o.role
+ * @param {number} o.points     points available: the old trait's cost plus any unspent points
+ * @returns {Promise<Item|null>}
+ */
+export async function pickReplacement({ old, others, type, role, points, pool }) {
+  pool ??= await allMonsterTraits();
+  const taken = new Set([old.name, ...others.map(i => i.name)]);
+  const kind = kindOf(old);
+  const candidates = pool
+    .map(item => ({ item, score: traitScore(item, type, role) }))
+    .filter(c => c.score > 0 && !taken.has(c.item.name) && traitCost(c.item) <= points);
+  const attacks = others.filter(i => ATTACKS.has(kindOf(i))).length;
+  const sameKind = candidates.filter(c => kindOf(c.item) === kind);
+  const anyKind = candidates.filter(c => !(ATTACKS.has(kindOf(c.item)) && attacks >= 3) && traitCost(c.item) > 0);
+  // An attack is only swapped for another attack, so a monster never loses its way to hurt things.
+  const list = sameKind.length ? sameKind : (ATTACKS.has(kind) ? [] : anyKind);
+  return groupPick(list)?.item ?? null;
+}

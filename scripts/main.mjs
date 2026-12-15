@@ -3,10 +3,12 @@ import { checkLibrary, rebuildTraitPack } from "./library/pack.mjs";
 import { openGenerateDialog } from "./generator/generate-dialog.mjs";
 import { buildMonster } from "./generator/build-monster.mjs";
 import { pickTraits, allMonsterTraits } from "./generator/pick-traits.mjs";
+import { openRerollDialog, rerollTrait } from "./generator/reroll-dialog.mjs";
 
 Hooks.once("init", () => {
   game.settings.register(MODULE_ID, "lastGenerate", { scope: "client", config: false, type: Object, default: {} });
-  game.modules.get(MODULE_ID).api = { checkLibrary, rebuildTraitPack, openGenerateDialog, buildMonster, pickTraits, allMonsterTraits };
+  game.modules.get(MODULE_ID).api = { checkLibrary, rebuildTraitPack, openGenerateDialog, buildMonster, pickTraits, allMonsterTraits,
+    openRerollDialog, rerollTrait };
 });
 
 Hooks.once("ready", () => {
@@ -29,4 +31,13 @@ Hooks.on("renderActorDirectory", (app, html) => {
   button.innerHTML = `<i class="fa-solid fa-dragon"></i> ${game.i18n.localize("DC20MF.generate")}`;
   button.addEventListener("click", () => openGenerateDialog());
   actions.append(button);
+});
+
+/** A Reroll Traits button in the title bar of every NPC sheet, for GMs. */
+Hooks.on("getActorSheetHeaderButtons", (sheet, buttons) => {
+  if ( !game.user.isGM || (sheet.actor?.type !== "npc") ) return;
+  buttons.unshift({
+    label: "Reroll Traits", class: "dc20mf-reroll-button", icon: "fa-solid fa-dice",
+    onclick: () => openRerollDialog(sheet.actor)
+  });
 });
