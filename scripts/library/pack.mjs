@@ -9,7 +9,7 @@ export async function checkLibrary() {
   const problems = [];
   const seen = new Set();
   const kinds = CONFIG.DC20RPG.DROPDOWN_DATA.monsterTraitTypes;
-  const statuses = new Set(CONFIG.statusEffects.map(s => s.id));
+  const statuses = new Set(Object.keys(CONFIG.DC20RPG.DROPDOWN_DATA.allStatuses));
   for ( const def of TRAITS ) {
     if ( seen.has(def.key) ) problems.push(`${def.key}: duplicate key`);
     seen.add(def.key);

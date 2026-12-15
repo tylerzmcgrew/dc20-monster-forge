@@ -88,7 +88,8 @@ export function buildTrait(def) {
     system.check = { checkKey: (a.check === "spell") ? "spe" : "mar", againstDC: true, checkDC: 10 };
     system.range = { melee: a.reach ?? 1, normal: a.distance ?? null };
     system.target = { areas: { default: a.area ? { area: a.area.shape, distance: a.area.size } : {} } };
-    system.formulas = {
+    // damage: null for an attack that only applies its save, such as a web that restrains.
+    system.formulas = a.damage === null ? {} : {
       [subId(def.key, "damage")]: { formula: a.damage ?? "@sdmg", type: a.type, category: "damage" }
     };
   }
