@@ -1,0 +1,93 @@
+import { MODULE_ID } from "../constants.mjs";
+import { buildMonster } from "./build-monster.mjs";
+
+const { DialogV2 } = foundry.applications.api;
+
+const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
+
+function options(labels, selected) {
+  return Object.entries(labels)
+    .map(([k, v]) => `<option value="${esc(k)}" ${k === selected ? "selected" : ""}>${esc(game.i18n.localize(v))}</option>`)
+    .join("");
+}
+
+function formHtml(last) {
+  const D = CONFIG.DC20RPG.DROPDOWN_DATA;
+  return `
+    <div class="dc20mf-form">
+      <div class="form-group"><label>Name</label>
+        <input type="text" name="name" value="${esc(last.name)}" placeholder="Monster" autofocus></div>
+      <div class="form-group"><label>Creature Type</label>
+        <select name="type">${options(D.creatureTypes, last.type)}</select></div>
+      <div class="form-group"><label>Role</label>
+        <select name="role">${options(D.creatureRoles, last.role)}</select></div>
+      <div class="form-group"><label>Level</label>
+        <input type="number" name="level" min="0" max="20" step="1" value="${Number(last.level) || 1}"></div>
+      <div class="form-group"><label>Size</label>
+        <select name="size">${options(D.sizes, last.size)}</select></div>
+      <div class="form-group"><label>Difficulty</label>
+        <select name="tier">${options(D.monsterTiers, last.tier)}</select></div>
+      <div class="form-group"><label>Rank</label>
+        <select name="rank">${options(D.monsterRanks, last.rank)}</select></div>
+      <div class="form-group"><label>Image</label>
+        <div class="form-fields">
+          <input type="text" name="img" value="" placeholder="Optional">
+          <button type="button" class="dc20mf-browse" data-tooltip="Browse"><i class="fa-solid fa-file-import"></i></button>
+        </div></div>
+      <div class="form-group stacked"><label>Notes (optional)</label>
+        <textarea name="description" rows="3" placeholder="Shown on the monster's sheet"></textarea></div>
+      <p class="hint">Stats come from DC20's monster tables. Traits are picked to fit the type and role, within DC20's trait points.</p>
+    </div>`;
+}
+
+export async function openGenerateDialog() {
+  const last = {
+    name: "", type: "beast", role: "brute", level: 1, size: "medium", tier: "hard", rank: "normal",
+    ...(game.settings.get(MODULE_ID, "lastGenerate") ?? {})
+  };
+  const result = await DialogV2.wait({
+    window: { title: "Generate Monster", icon: "fa-solid fa-dragon" },
+    position: { width: 420 },
+    content: formHtml(last),
+    buttons: [{
+      action: "generate", label: "Generate", icon: "fa-solid fa-dice-d20", default: true,
+      callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object
+    }, { action: "cancel", label: "Cancel" }],
+    render: (event, dialog) => {
+      dialog.element.querySelector(".dc20mf-browse")?.addEventListener("click", () => {
+        const input = dialog.element.querySelector('input[name="img"]');
+        new foundry.applications.apps.FilePicker.implementation({
+          type: "image", current: input.value, callback: path => { input.value = path; }
+        }).browse();
+      });
+    },
+    rejectClose: false
+  });
+  if ( !result || result === "cancel" ) return null;
+
+  const level = Math.clamp(parseInt(result.level) || 0, 0, 20);
+  const choice = {
+    name: result.name?.trim() || `${game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureTypes[result.type])} ${game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureRoles[result.role])}`,
+    type: result.type, role: result.role, level, size: result.size, tier: result.tier, rank: result.rank
+  };
+  await game.settings.set(MODULE_ID, "lastGenerate", { ...choice, name: "" });
+
+  const notice = ui.notifications.info(`Generating ${choice.name}...`, { permanent: true });
+  try {
+    const actor = await buildMonster({
+      ...choice,
+      img: result.img?.trim() || null,
+      description: result.description?.trim() ? `<p>${esc(result.description.trim())}</p>` : null
+    });
+    actor.sheet.render(true);
+    return actor;
+  }
+  catch(err) {
+    console.error(`${MODULE_ID} |`, err);
+    ui.notifications.error(`Could not generate the monster: ${err.message}`);
+    return null;
+  }
+  finally {
+    ui.notifications.remove?.(notice);
+  }
+}

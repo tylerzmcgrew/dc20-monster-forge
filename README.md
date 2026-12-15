@@ -6,12 +6,20 @@ A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that builds on DC20
 
 ## Planned features
 
-- **One-click monsters:** enter a name, size, type, level and role, and get a finished monster with attacks and abilities that fit its type and role.
 - **Ability rerolls:** swap one ability on a generated monster for another one that fits.
 - **Summoners:** monsters that come with their own summons, scaled to their level.
 - **Magic items:** a random magic item generator and a builder where you pick the properties.
 
 Stats come from the DC20 system's own monster tables, so they match the rules. Every ability and all art in this module are written or made for it.
+
+## Generate Monster
+
+GMs get a **Generate Monster** button in the Actors sidebar. Choose a name, creature type, role, level (0 to 20), size, difficulty, rank, and optionally an image and notes, then press **Generate**.
+
+- **Stats:** built the same way DC20's own Monster Creator builds them: HP, PD, AD, damage, Speed, senses, resistances and the role and type changes all come from the DC20 system's tables.
+- **Traits:** picked to fit both the creature type and the role, within DC20's trait points (4 + 2 x level, minus what the role and type changes cost). Most fit both, some fit only the type, a few generic ones fill in, and every monster gets a PD attack. Traits come from every installed compendium, so DC20's Monster Collection is used too if you have it.
+
+The monster opens when it is done. Edit it like any DC20 monster, or open it in DC20's Monster Creator to adjust it.
 
 ## The trait library
 

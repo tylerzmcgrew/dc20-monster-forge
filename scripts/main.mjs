@@ -1,8 +1,12 @@
 import { MODULE_ID } from "./constants.mjs";
 import { checkLibrary, rebuildTraitPack } from "./library/pack.mjs";
+import { openGenerateDialog } from "./generator/generate-dialog.mjs";
+import { buildMonster } from "./generator/build-monster.mjs";
+import { pickTraits, allMonsterTraits } from "./generator/pick-traits.mjs";
 
 Hooks.once("init", () => {
-  game.modules.get(MODULE_ID).api = { checkLibrary, rebuildTraitPack };
+  game.settings.register(MODULE_ID, "lastGenerate", { scope: "client", config: false, type: Object, default: {} });
+  game.modules.get(MODULE_ID).api = { checkLibrary, rebuildTraitPack, openGenerateDialog, buildMonster, pickTraits, allMonsterTraits };
 });
 
 Hooks.once("ready", () => {
@@ -13,7 +17,7 @@ Hooks.once("ready", () => {
   console.log(`${MODULE_ID} | ready on dc20rpg ${game.system.version}`);
 });
 
-/** The Generate Monster button in the Actors sidebar, for GMs. The generator itself comes in step 3. */
+/** The Generate Monster button in the Actors sidebar, for GMs. */
 Hooks.on("renderActorDirectory", (app, html) => {
   if ( !game.user.isGM || (game.system.id !== "dc20rpg") ) return;
   const root = html instanceof HTMLElement ? html : html[0];
@@ -23,6 +27,6 @@ Hooks.on("renderActorDirectory", (app, html) => {
   button.type = "button";
   button.className = "dc20mf-generate";
   button.innerHTML = `<i class="fa-solid fa-dragon"></i> ${game.i18n.localize("DC20MF.generate")}`;
-  button.addEventListener("click", () => ui.notifications.info("The monster generator is coming in the next step."));
+  button.addEventListener("click", () => openGenerateDialog());
   actions.append(button);
 });
