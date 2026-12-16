@@ -1,6 +1,6 @@
 # DC20 Monster Forge
 
-**0.1.0** · Foundry VTT V13 / V14 · DC20 system **0.10.7.1**
+**0.2.0** · Foundry VTT V13 / V14 · DC20 system **0.10.7.1**
 
 A Foundry VTT module for the **DC20 RPG** system (`dc20rpg`) that builds on DC20's own Monster Creator. DC20 already works out a monster's HP, damage and defenses from its level, tier, rank and role; this module adds what that leaves to you.
 

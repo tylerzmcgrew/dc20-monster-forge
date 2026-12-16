@@ -2,7 +2,7 @@
   "id": "dc20-monster-forge",
   "title": "DC20 Monster Forge",
   "description": "For the DC20 system: one-click monsters with attacks and abilities that fit their type and role, ability rerolls, summoner monsters, and a magic item generator and builder. Built on DC20's own Monster Creator.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "authors": [
     {
       "name": "Tyler McGrew",
@@ -64,7 +64,7 @@
   },
   "url": "https://github.com/tylerzmcgrew/dc20-monster-forge",
   "manifest": "https://github.com/tylerzmcgrew/dc20-monster-forge/releases/latest/download/module.json",
-  "download": "https://github.com/tylerzmcgrew/dc20-monster-forge/releases/download/v0.1.0/dc20-monster-forge.zip",
+  "download": "https://github.com/tylerzmcgrew/dc20-monster-forge/releases/download/v0.2.0/dc20-monster-forge.zip",
   "bugs": "https://github.com/tylerzmcgrew/dc20-monster-forge/issues",
   "changelog": "https://github.com/tylerzmcgrew/dc20-monster-forge/blob/main/CHANGELOG.md",
   "license": "https://github.com/tylerzmcgrew/dc20-monster-forge/blob/main/LICENSE",

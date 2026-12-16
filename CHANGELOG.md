@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-15)
 - **Preview** in Generate Monster (on by default): see the monster's stats, trait points and traits before it is made; reroll any trait, lock the ones you like and reroll the rest, then Create. **Back** returns to the form.
 - **Place on scene** in Generate Monster, the preview and the encounter builder: tokens go in the middle of the current view, without stacking.
 - **Leftover trait points are spent.** Monsters get about one trait per 2.5 points (3 to 10), leaning to bigger traits when points are plentiful, and anything left buys DC20's priced stat changes (HP, PD, AD, resistances, damage reduction, darkvision, Speed, damage), each with a limit and weighted by role. They are listed in the notes. Before, a level 20 monster left about 36 of its 46 points unused.
