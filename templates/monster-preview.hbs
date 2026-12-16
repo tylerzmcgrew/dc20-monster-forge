@@ -1,0 +1,36 @@
+<section class="dc20mf-reroll-body">
+  <p class="dc20mf-summary"><strong>{{summary}}</strong> &middot; {{detail}}</p>
+  <div class="dc20mf-stats">
+    <span><strong>HP</strong> {{stats.hp}}</span>
+    <span><strong>PD</strong> {{stats.pd}}</span>
+    <span><strong>AD</strong> {{stats.ad}}</span>
+    <span><strong>Speed</strong> {{stats.speed}}</span>
+    <span><strong>Trait points</strong> {{points.traits}} on traits{{#if points.boosts}}, {{points.boosts}} on boosts{{/if}}, of {{points.total}}</span>
+  </div>
+  {{#if boosts}}<p class="hint">Points left after the traits went to: {{boosts}}.</p>{{/if}}
+  {{#if summoner}}<p class="hint">{{summoner}}</p>{{/if}}
+  <ol class="dc20mf-traits">
+    {{#each traits}}
+    <li class="dc20mf-trait {{#if locked}}locked{{/if}}" {{#unless fixed}}data-index="{{index}}"{{/unless}}>
+      <img src="{{img}}" alt="">
+      <a class="dc20mf-name" {{#unless fixed}}data-action="open" data-tooltip="Read it"{{/unless}}>{{name}}</a>
+      <span class="dc20mf-meta">{{kind}} &middot; {{cost}} pt &middot; fits: {{fit}}</span>
+      {{#unless fixed}}
+      <span class="dc20mf-buttons">
+        <button type="button" data-action="lock" data-tooltip="{{#if locked}}Unlock{{else}}Keep this one when rerolling the rest{{/if}}">
+          <i class="fa-solid {{#if locked}}fa-lock{{else}}fa-lock-open{{/if}}"></i></button>
+        <button type="button" data-action="reroll" data-tooltip="Swap for another trait that fits"><i class="fa-solid fa-dice"></i></button>
+      </span>
+      {{/unless}}
+    </li>
+    {{/each}}
+  </ol>
+  <div class="dc20mf-actions">
+    <button type="button" data-action="rerollRest"><i class="fa-solid fa-dice"></i> Reroll unlocked</button>
+    <label class="checkbox"><input type="checkbox" name="place" {{#if place}}checked{{/if}}> Place on scene</label>
+  </div>
+  <div class="dc20mf-actions">
+    <button type="button" data-action="back"><i class="fa-solid fa-arrow-left"></i> Back</button>
+    <button type="button" data-action="create" class="dc20mf-create" {{#if busy}}disabled{{/if}}><i class="fa-solid fa-check"></i> Create</button>
+  </div>
+</section>

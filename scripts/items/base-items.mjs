@@ -16,7 +16,8 @@ const WORN = [
 
 const CONSUMABLES = [
   { key: "potion", name: "Potion", consumableType: "potion", img: "icons/consumables/potions/bottle-bulb-corked-glowing-red.webp" },
-  { key: "scroll", name: "Scroll", consumableType: "scroll", img: "icons/sundries/scrolls/scroll-bound-blue-brown.webp" }
+  { key: "scroll", name: "Scroll", consumableType: "scroll", img: "icons/sundries/scrolls/scroll-bound-blue-brown.webp" },
+  { key: "bomb", name: "Bomb", consumableType: "bomb", img: "icons/weapons/thrown/bomb-fuse-black.webp" }
 ];
 
 export const BASE_GROUPS = {

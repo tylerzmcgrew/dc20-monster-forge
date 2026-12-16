@@ -5,18 +5,28 @@
   </p>
   <ol class="dc20mf-traits">
     {{#each traits}}
-    <li class="dc20mf-trait" data-item-id="{{id}}">
+    <li class="dc20mf-trait {{#if locked}}locked{{/if}}" data-item-id="{{id}}">
       <img src="{{img}}" alt="">
       <a class="dc20mf-name" data-action="open" data-tooltip="Open">{{name}}</a>
       <span class="dc20mf-meta">{{kind}} &middot; {{cost}} pt &middot; fits: {{fit}}</span>
-      {{#unless locked}}<button type="button" data-action="reroll" data-tooltip="Swap for another trait that fits"><i class="fa-solid fa-dice"></i> Reroll</button>{{/unless}}
+      {{#unless fixed}}
+      <span class="dc20mf-buttons">
+        <button type="button" data-action="lock" data-tooltip="{{#if locked}}Unlock{{else}}Keep this one when rerolling the rest{{/if}}">
+          <i class="fa-solid {{#if locked}}fa-lock{{else}}fa-lock-open{{/if}}"></i></button>
+        <button type="button" data-action="reroll" data-tooltip="Swap for another trait that fits"><i class="fa-solid fa-dice"></i></button>
+      </span>
+      {{/unless}}
     </li>
     {{else}}
     <li class="dc20mf-empty">This monster has no monster traits yet.</li>
     {{/each}}
   </ol>
+  <div class="dc20mf-actions">
+    <button type="button" data-action="rerollRest"><i class="fa-solid fa-dice"></i> Reroll unlocked</button>
+  </div>
   <p class="hint">A reroll keeps the kind of trait (an attack stays an attack) when it can, fits the monster's type and role,
-    and never costs more than the old trait plus the points left.</p>
+    and never costs more than the old trait plus the points left. <em>Reroll unlocked</em> replaces every trait that isn't
+    locked, including ones you added by hand.</p>
   {{else}}
   <p>Set this monster's creature type and role on its sheet first.</p>
   {{/if}}

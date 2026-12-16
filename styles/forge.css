@@ -33,3 +33,17 @@
 .dc20mf-magic li.dc20mf-empty { display: block; opacity: 0.7; }
 .dc20mf-magic .dc20mf-problem { color: var(--color-level-error, #c33); margin: 0; }
 .dc20mf-magic .hint { font-size: var(--font-size-12, 12px); opacity: 0.8; margin: 0; }
+.dc20mf-generate { display: flex; gap: 4px; }
+.dc20mf-generate button { flex: 1; }
+.dc20mf-reroll .dc20mf-trait .dc20mf-buttons { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: 2px; }
+.dc20mf-reroll .dc20mf-trait .dc20mf-buttons button { width: auto; min-width: 30px; }
+.dc20mf-reroll .dc20mf-trait.locked .dc20mf-name::after { content: " \f023"; font-family: var(--font-awesome, "Font Awesome 6 Pro"); font-weight: 900; font-size: 0.8em; opacity: 0.6; }
+.dc20mf-reroll .dc20mf-actions { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.dc20mf-reroll .dc20mf-actions button { flex: 1; }
+.dc20mf-reroll .dc20mf-actions .checkbox { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.dc20mf-preview .dc20mf-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 4px; }
+.dc20mf-preview .hint { margin: 2px 0; }
+.dc20mf-magic .dc20mf-buttons { display: flex; gap: 2px; }
+.dc20mf-magic .dc20mf-create { flex: 0 0 auto; width: auto; }
+.dc20mf-trait-packs { padding: 4px; }
+.dc20mf-trait-packs .hint { font-size: var(--font-size-12, 12px); opacity: 0.8; }

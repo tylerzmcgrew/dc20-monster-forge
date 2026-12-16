@@ -15,11 +15,12 @@ import { MODULE_ID } from "../constants.mjs";
 /** Every monster trait in every Item compendium the user can see, read once per session. */
 let traitCache = null;
 
-export async function allMonsterTraits({ refresh = false } = {}) {
-  if ( traitCache && !refresh ) return traitCache;
+export async function allMonsterTraits({ refresh = false, allPacks = false } = {}) {
+  if ( traitCache && !refresh && !allPacks ) return traitCache;
   const traits = [];
+  const off = new Set(allPacks ? [] : (game.settings.get(MODULE_ID, "traitPacks")?.off ?? []));
   for ( const pack of game.packs ) {
-    if ( pack.documentName !== "Item" || !pack.visible ) continue;
+    if ( pack.documentName !== "Item" || !pack.visible || off.has(pack.collection) ) continue;
     const index = await pack.getIndex({ fields: ["type", "system.featureType", "system.monsterTrait"] });
     const ids = index.filter(i => (i.type === "feature") && (i.system?.featureType === "monster") && i.system?.monsterTrait?.traitType)
       .map(i => i._id);
@@ -27,7 +28,7 @@ export async function allMonsterTraits({ refresh = false } = {}) {
     const docs = await pack.getDocuments({ _id__in: ids });
     traits.push(...docs.filter(d => d.isMonsterTrait));
   }
-  traitCache = traits;
+  if ( !allPacks ) traitCache = traits;
   return traits;
 }
 
@@ -68,8 +69,11 @@ const ATTACKS = new Set(["pdAttack", "adAttack"]);
 /** How often each group is drawn: 60% fit type and role, 30% fit the type, 10% generic for the role. */
 const GROUP_CHANCE = { 3: 0.6, 2: 0.3, 1: 0.1 };
 
-/** Draws a group by GROUP_CHANCE among the groups that have something in them, then a trait from it at random. */
-function groupPick(list) {
+/**
+ * Draws a group by GROUP_CHANCE among the groups that have something in them, then a trait from it at random
+ * (weighted by `weight` when given).
+ */
+function groupPick(list, weight) {
   if ( !list.length ) return null;
   const groups = {};
   for ( const c of list ) (groups[c.score] ??= []).push(c);
@@ -82,6 +86,13 @@ function groupPick(list) {
     if ( roll < 0 ) { score = k; break; }
   }
   const group = groups[score];
+  if ( weight ) {
+    let w = Math.random() * group.reduce((sum, c) => sum + weight(c), 0);
+    for ( const c of group ) {
+      w -= weight(c);
+      if ( w < 0 ) return c;
+    }
+  }
   return group[Math.floor(Math.random() * group.length)];
 }
 
@@ -103,9 +114,10 @@ export async function pickTraits({ type, role, level, budget, pool, keep = [], e
     .map(item => ({ item, score: traitScore(item, type, role) }))
     .filter(c => c.score > 0 && !taken.has(c.item.name) && !exclude?.(c.item));
 
-  const maxTraits = 5 + Math.ceil(level / 5);
-  const minTraits = Math.min(4, maxTraits);
-  let slots = minTraits + Math.floor(Math.random() * (maxTraits - minTraits + 1)) - keep.length;
+  // How many traits: about one for every 2.5 points (most traits cost 1 or 2), 3 to 10 in all, give or take one.
+  const keptCost = keep.reduce((sum, i) => sum + traitCost(i), 0);
+  const target = Math.clamp(Math.round((budget + keptCost) / 2.5), 3, 10) + Math.floor(Math.random() * 3) - 1;
+  let slots = Math.max(1, target - keep.length);
   let points = budget;
   const chosen = [];
 
@@ -117,12 +129,20 @@ export async function pickTraits({ type, role, level, budget, pool, keep = [], e
   };
   const open = () => candidates.filter(c => !taken.has(c.item.name));
   const affordable = list => list.filter(c => traitCost(c.item) <= points);
+  // With points to spare for each place left, lean towards the bigger traits.
+  const weight = () => (points / Math.max(1, slots)) >= 3 ? (c => Math.max(1, traitCost(c.item))) : null;
 
-  // Every monster needs a way to hurt things: one PD attack, then an AD attack if one fits.
+  // Every monster needs a way to hurt things: one PD attack, then an AD attack if one fits. The PD attack is taken even
+  // when the points can't pay for it (a level 0 Defender has none), using the cheapest one.
   const keptKinds = new Set(keep.map(kindOf));
   for ( const kind of ["pdAttack", "adAttack"] ) {
     if ( keptKinds.has(kind) || slots <= 0 ) continue;
-    const c = groupPick(affordable(open().filter(c => kindOf(c.item) === kind)));
+    const ofKind = open().filter(c => kindOf(c.item) === kind);
+    let c = groupPick(affordable(ofKind), weight());
+    if ( !c && kind === "pdAttack" && ofKind.length ) {
+      const cheapest = Math.min(...ofKind.map(x => traitCost(x.item)));
+      c = groupPick(ofKind.filter(x => traitCost(x.item) === cheapest));
+    }
     if ( c ) take(c);
   }
 
@@ -134,7 +154,7 @@ export async function pickTraits({ type, role, level, budget, pool, keep = [], e
     if ( !list.length ) break;
     // Prefer something that uses the last points exactly, the way DC20's own picker does.
     const exact = list.filter(c => traitCost(c.item) === points);
-    const c = groupPick(exact.length && Math.random() < 0.5 ? exact : list);
+    const c = groupPick(exact.length && Math.random() < 0.5 ? exact : list, weight());
     if ( !c ) break;
     take(c);
   }

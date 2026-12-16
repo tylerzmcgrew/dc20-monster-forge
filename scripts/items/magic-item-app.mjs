@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { allBaseItems, BASE_GROUPS } from "./base-items.mjs";
-import { createMagicItem, itemName, rollMagicItem } from "./generate-item.mjs";
+import { createMagicItem, itemName, rerollProperty, rollMagicItem } from "./generate-item.mjs";
+import { openTreasureDialog } from "./treasure.mjs";
 import {
   allMagicProperties, asksOnApply, basePower, checkItem, family, fitsBase, isArtifact, isConsumable, isCursed, isOutdated,
   isVariable,
@@ -24,7 +25,9 @@ export class MagicItemApp extends HandlebarsApplicationMixin(ApplicationV2) {
       add: MagicItemApp.#onAdd,
       remove: MagicItemApp.#onRemove,
       create: MagicItemApp.#onCreate,
-      openProp: MagicItemApp.#onOpenProp
+      openProp: MagicItemApp.#onOpenProp,
+      rerollProp: MagicItemApp.#onRerollProp,
+      treasure: MagicItemApp.#onTreasure
     }
   };
 
@@ -40,6 +43,8 @@ export class MagicItemApp extends HandlebarsApplicationMixin(ApplicationV2) {
       baseId: "",
       allowCursed: last.allowCursed ?? false,
       allowArtifact: last.allowArtifact ?? false,
+      allowAsking: last.allowAsking ?? false,
+      giveTo: "",
       name: "",
       nameEdited: false,
       chosen: [],   // [{uuid, power}]
@@ -77,6 +82,9 @@ export class MagicItemApp extends HandlebarsApplicationMixin(ApplicationV2) {
       power: check.power,
       problems: check.problems,
       canCreate: Boolean(base) && !check.problems.length,
+      characters: game.actors.filter(a => a.type === "character")
+        .map(a => ({ id: a.id, name: a.name, selected: a.id === s.giveTo }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
       available: base ? props.filter(p => fitsBase(p, base.data) && !takenFamilies.has(family(p))).map(p => ({
         uuid: p.uuid, name: p.name, img: p.img, power: basePower(p) + (isVariable(p) ? "+" : ""), tags: tags(p),
         over: basePower(p) > s.maxPower - check.power
@@ -107,6 +115,8 @@ export class MagicItemApp extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     on('[name="allowCursed"]', "change", e => { s.allowCursed = e.target.checked; });
     on('[name="allowArtifact"]', "change", e => { s.allowArtifact = e.target.checked; });
+    on('[name="allowAsking"]', "change", e => { s.allowAsking = e.target.checked; });
+    on('[name="giveTo"]', "change", e => { s.giveTo = e.target.value; });
     on('[name="name"]', "input", e => { s.name = e.target.value; s.nameEdited = Boolean(e.target.value); });
     el.querySelectorAll('input[data-power-for]').forEach(input => input.addEventListener("change", e => {
       const c = s.chosen.find(x => x.uuid === e.target.dataset.powerFor);
@@ -136,19 +146,20 @@ export class MagicItemApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #remember() {
-    const { level, maxPower, group, allowCursed, allowArtifact } = this.forge;
-    game.settings.set(MODULE_ID, "lastMagicItem", { level, maxPower, group, allowCursed, allowArtifact });
+    const { level, maxPower, group, allowCursed, allowArtifact, allowAsking } = this.forge;
+    game.settings.set(MODULE_ID, "lastMagicItem", { level, maxPower, group, allowCursed, allowArtifact, allowAsking });
   }
 
   static async #onRandom() {
     const s = this.forge;
-    if ( s.group === "consumable" ) {
-      return ui.notifications.info("Consumables ask which spell they hold, so build them below: pick a Potion or Scroll and add a property.");
+    if ( s.group === "consumable" && !s.allowAsking ) {
+      return ui.notifications.info("Every consumable property asks a question (such as which spell it holds). Tick \"Properties that ask a question\" "
+        + "to roll one; you answer when the item is made.");
     }
     let rolled = null;
     for ( let i = 0; i < 10 && !rolled; i++ ) {
       rolled = await rollMagicItem({ maxPower: s.maxPower, group: s.group || undefined,
-        allowCursed: s.allowCursed, allowArtifact: s.allowArtifact });
+        allowCursed: s.allowCursed, allowArtifact: s.allowArtifact, allowAsking: s.allowAsking });
     }
     if ( !rolled ) return ui.notifications.warn("No magic item fits those choices. Try a higher Magic Power or another kind of item.");
     s.baseId = rolled.base.id;
@@ -175,6 +186,25 @@ export class MagicItemApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
+  static async #onRerollProp(event, target) {
+    const s = this.forge;
+    const uuid = target.closest("[data-uuid]").dataset.uuid;
+    const props = await allMagicProperties();
+    const base = (await allBaseItems()).find(b => b.id === s.baseId);
+    const chosen = s.chosen.map(c => ({ prop: props.find(p => p.uuid === c.uuid), power: c.power })).filter(c => c.prop);
+    const index = chosen.findIndex(c => c.prop.uuid === uuid);
+    if ( !base || index < 0 ) return;
+    const pick = await rerollProperty({ base, chosen, index, maxPower: s.maxPower, allowAsking: s.allowAsking });
+    if ( !pick ) return ui.notifications.warn(`Nothing else fits in place of ${chosen[index].prop.name}.`);
+    s.chosen[s.chosen.findIndex(c => c.uuid === uuid)] = { uuid: pick.uuid, power: basePower(pick) };
+    await this.#autoName();
+    this.render();
+  }
+
+  static #onTreasure() {
+    openTreasureDialog({ level: this.forge.level });
+  }
+
   static async #onOpenProp(event, target) {
     (await fromUuid(target.closest("[data-uuid]").dataset.uuid))?.sheet.render(true);
   }
@@ -189,8 +219,16 @@ export class MagicItemApp extends HandlebarsApplicationMixin(ApplicationV2) {
     try {
       const item = await createMagicItem({ name: s.name.trim(), base, chosen });
       this.#remember();
-      ui.notifications.info(`${item.name} was made (Magic Power ${item.system.magicPower ?? 0}).`);
-      item.sheet.render(true);
+      const owner = s.giveTo ? game.actors.get(s.giveTo) : null;
+      if ( owner ) {
+        const [given] = await owner.createEmbeddedDocuments("Item", [item.toObject()]);
+        ui.notifications.info(`${item.name} was made (Magic Power ${item.system.magicPower ?? 0}) and given to ${owner.name}.`);
+        given?.sheet.render(true);
+      }
+      else {
+        ui.notifications.info(`${item.name} was made (Magic Power ${item.system.magicPower ?? 0}).`);
+        item.sheet.render(true);
+      }
       s.chosen = [];
       s.name = "";
       s.nameEdited = false;

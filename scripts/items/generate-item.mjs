@@ -27,10 +27,11 @@ function weightedOne(list, weight) {
  * @param {string} [o.baseId]            a specific base item
  * @param {boolean} [o.allowCursed]
  * @param {boolean} [o.allowArtifact]
+ * @param {boolean} [o.allowAsking]      also use properties that ask a question when the item is made (and consumables)
  * @returns {Promise<{base: object, chosen: {prop: Item, power: number}[], name: string}|null>}
  */
-export async function rollMagicItem({ maxPower, group, baseId, allowCursed = false, allowArtifact = false }) {
-  const props = (await allMagicProperties()).filter(p => !asksOnApply(p) && !isOutdated(p));
+export async function rollMagicItem({ maxPower, group, baseId, allowCursed = false, allowArtifact = false, allowAsking = false }) {
+  const props = (await allMagicProperties()).filter(p => (allowAsking || !asksOnApply(p)) && !isOutdated(p));
   const bases = await allBaseItems();
   const usable = prop => (allowCursed || !isCursed(prop)) && (allowArtifact || !isArtifact(prop));
 
@@ -38,7 +39,7 @@ export async function rollMagicItem({ maxPower, group, baseId, allowCursed = fal
   if ( !base ) {
     // Worn items come up twice as often, as there are 8 kinds. Consumables are left out: every consumable property in the
     // Magic Pack asks which spell it holds, so they are made in the builder.
-    const groups = group ? [group] : ["weapon", "armor", "shield", "spellFocus", "worn", "worn"];
+    const groups = group ? [group] : ["weapon", "armor", "shield", "spellFocus", "worn", "worn", ...(allowAsking ? ["consumable"] : [])];
     for ( let tries = 0; tries < 20 && !base; tries++ ) {
       const g = pickOne(groups);
       const b = pickOne(bases.filter(x => x.group === g));
@@ -95,7 +96,31 @@ export async function rollMagicItem({ maxPower, group, baseId, allowCursed = fal
 export function itemName(base, chosen) {
   const main = [...chosen].filter(c => !isCursed(c.prop)).sort((a, b) => b.power - a.power)[0] ?? chosen[0];
   const word = main ? family(main.prop).replace(/^\[[^\]]*\]\s*/, "") : "";
-  return word ? `${base.data.name} of ${word}` : base.data.name;
+  if ( !word ) return base.data.name;
+  // "Spell Scroll", not "Scroll of Spell Scroll".
+  if ( word.toLowerCase().includes(base.data.name.toLowerCase()) ) return word;
+  return `${base.data.name} of ${word}`;
+}
+
+/**
+ * Picks a new property to replace one on an item: the same sort (a curse stays a curse, an artifact property stays an
+ * artifact property), fitting the base, no family twice, within the Magic Power left.
+ * @returns {Promise<Item|null>}
+ */
+export async function rerollProperty({ base, chosen, index, maxPower, allowAsking = false }) {
+  const old = chosen[index].prop;
+  const others = chosen.filter((c, i) => i !== index);
+  const families = new Set(others.map(c => family(c.prop)));
+  families.add(family(old));
+  const used = others.reduce((s, c) => s + c.power, 0);
+  const zeroUsed = others.some(c => c.power === 0 && !isCursed(c.prop) && !isArtifact(c.prop));
+  const sort = p => isCursed(p) ? "curse" : (isArtifact(p) ? "artifact" : "normal");
+  const list = (await allMagicProperties()).filter(p => fitsBase(p, base.data) && !families.has(family(p))
+    && sort(p) === sort(old) && (allowAsking || !asksOnApply(p)) && !isOutdated(p)
+    && (used + basePower(p) <= maxPower) && !(zeroUsed && basePower(p) === 0));
+  // Mostly keep the item about as strong as it was.
+  const same = list.filter(p => basePower(p) === basePower(old));
+  return pickOne(same.length && Math.random() < 0.7 ? same : list) ?? null;
 }
 
 /** Folder "Magic Items" in the Items sidebar, made when first needed. */
@@ -111,10 +136,11 @@ async function itemFolder() {
  * @param {string} o.name
  * @param {object} o.base     from allBaseItems()
  * @param {{prop: Item, power: number}[]} o.chosen
+ * @param {Folder} [o.folder]  default: "Magic Items"
  * @returns {Promise<Item>}
  */
-export async function createMagicItem({ name, base, chosen }) {
-  const folder = await itemFolder();
+export async function createMagicItem({ name, base, chosen, folder }) {
+  folder ??= await itemFolder();
   const data = foundry.utils.deepClone(base.data);
   data.name = name || data.name;
   data.folder = folder.id;

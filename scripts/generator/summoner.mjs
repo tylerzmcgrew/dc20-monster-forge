@@ -1,5 +1,6 @@
 import { MODULE_ID } from "../constants.mjs";
-import { buildMonster } from "./build-monster.mjs";
+import { buildMonster, createMonster, planMonster } from "./build-monster.mjs";
+import { freeSpaces } from "../placement.mjs";
 
 /**
  * The Summoner: a DC20 Leader that comes with its own summons.
@@ -43,79 +44,112 @@ function summonTraitData({ summon, count, typeLabel, summonType }) {
 }
 
 /**
+ * Library traits that summon monsters, by item key. A monster that gets one has a summon monster made for it.
+ * count may depend on the level; roles are what the summon is built as.
+ */
+const LIBRARY_SUMMONS = {
+  mf_summon_imps: { type: "fiend", label: "Lesser Fiend", count: () => 2, roles: ["striker", "brute"] }
+};
+
+/** True for a trait from the library that summons monsters (see LIBRARY_SUMMONS). */
+export const isLibrarySummon = item => Boolean(LIBRARY_SUMMONS[item?.system?.itemKey]);
+
+/** True for any trait the Place Summons button works with. */
+export const isSummonItem = item => Boolean(item?.getFlag(MODULE_ID, "summon")) || isLibrarySummon(item);
+
+const pickRole = roles => roles[Math.floor(Math.random() * roles.length)];
+
+/** A Minion summon monster, two levels below its summoner. */
+async function buildSummonMonster({ name, type, roles, level, tier, folder, summonerName }) {
+  const summon = await buildMonster({
+    name, type, role: pickRole(roles), level: Math.max(0, level - 2), size: "medium", tier, rank: "minion", folder,
+    exclude: isSummonTrait
+  });
+  await summon.update({ "prototypeToken.actorLink": false, [`flags.${MODULE_ID}.summonOf`]: summonerName });
+  return summon;
+}
+
+/**
+ * Makes sure a library summon trait (Summon Lesser Fiends) on a monster has its summon monster, made in the monster's
+ * folder, and returns it.
+ * @returns {Promise<Actor|null>}
+ */
+export async function ensureSummon(actor, item) {
+  const info = item.getFlag(MODULE_ID, "summon");
+  const existing = info && await fromUuid(info.actorUuid);
+  if ( existing ) return existing;
+  const spec = LIBRARY_SUMMONS[item.system.itemKey];
+  if ( !spec ) return null;
+  const level = actor.system.details.level ?? 0;
+  const summon = await buildSummonMonster({
+    name: `${actor.name}'s ${spec.label}`, type: spec.type, roles: spec.roles, level,
+    tier: actor.system.scaling?.tier ?? "medium", folder: actor.folder, summonerName: actor.name
+  });
+  const count = spec.count(level);
+  await item.update({
+    [`flags.${MODULE_ID}.summon`]: { actorUuid: summon.uuid, count },
+    "system.description": `${item.system.description ?? ""}<p>Summons: ${count} @UUID[${summon.uuid}]{${summon.name}}. `
+      + "<em>Monster Forge:</em> using this trait adds a <strong>Place Summons</strong> button to its chat card.</p>"
+  });
+  return summon;
+}
+
+/**
+ * Plans a summoner (see planMonster): a Leader with a Summon trait. The summon monster itself is made by createSummoner.
+ * @param {object} o  as for planMonster, plus
+ * @param {string} [o.summonType]  creature type of the summons (default: the summoner's)
+ */
+export async function planSummoner(o) {
+  const D = CONFIG.DC20RPG.DROPDOWN_DATA;
+  const summonType = o.summonType || o.type;
+  const typeLabel = game.i18n.localize(D.creatureTypes[summonType]);
+  const count = summonCount(o.level);
+  // A stand-in Summon trait for the plan (it costs the same); the real one links to the summon monster.
+  const placeholder = summonTraitData({ summon: { uuid: "", name: `${o.name}'s ${typeLabel}` }, count, typeLabel, summonType });
+  const plan = await planMonster({ ...o, role: "leader", extraTraits: [placeholder], exclude: isSummonTrait });
+  plan.summoner = { summonType, typeLabel, count };
+  return plan;
+}
+
+/** Makes a planned summoner and its summon monster, in a folder named after it. */
+export async function createSummoner(plan) {
+  const o = plan.o;
+  const { summonType, typeLabel, count } = plan.summoner;
+  const folder = o.folder ?? await Folder.implementation.create({ name: o.name, type: "Actor" });
+  const summon = await buildSummonMonster({
+    name: `${o.name}'s ${typeLabel}`, type: summonType, roles: SUMMON_ROLES, level: o.level, tier: o.tier, folder,
+    summonerName: o.name
+  });
+  plan.o = { ...o, folder };
+  plan.extra = [summonTraitData({ summon, count, typeLabel, summonType })];
+  const summoner = await createMonster(plan);
+  await summoner.setFlag(MODULE_ID, "summoner", true);
+  return { summoner, summon };
+}
+
+/**
  * @param {object} o  as for buildMonster, plus
  * @param {string} [o.summonType]  creature type of the summons (default: the summoner's)
  * @returns {Promise<{summoner: Actor, summon: Actor}>}
  */
 export async function buildSummoner(o) {
-  const D = CONFIG.DC20RPG.DROPDOWN_DATA;
-  const summonType = o.summonType || o.type;
-  const typeLabel = game.i18n.localize(D.creatureTypes[summonType]);
-  const folder = o.folder ?? await Folder.implementation.create({ name: o.name, type: "Actor" });
-
-  const summon = await buildMonster({
-    name: `${o.name}'s ${typeLabel}`,
-    type: summonType,
-    role: SUMMON_ROLES[Math.floor(Math.random() * SUMMON_ROLES.length)],
-    level: Math.max(0, o.level - 2),
-    size: "medium",
-    tier: o.tier,
-    rank: "minion",
-    folder,
-    exclude: isSummonTrait
-  });
-  await summon.update({ "prototypeToken.actorLink": false, [`flags.${MODULE_ID}.summonOf`]: o.name });
-
-  const count = summonCount(o.level);
-  const summoner = await buildMonster({
-    ...o,
-    role: "leader",
-    folder,
-    extraTraits: [summonTraitData({ summon, count, typeLabel, summonType })],
-    exclude: isSummonTrait
-  });
-  await summoner.setFlag(MODULE_ID, "summoner", true);
-  return { summoner, summon };
-}
-
-/** Free grid spaces around a token, nearest first, up to `range` spaces out. */
-function freeSpacesAround(token, range, needed) {
-  const grid = canvas.grid;
-  const size = grid.size;
-  const taken = new Set(canvas.tokens.placeables.map(t => `${Math.round(t.document.x / size)},${Math.round(t.document.y / size)}`));
-  const cx = Math.round(token.document.x / size), cy = Math.round(token.document.y / size);
-  const w = Math.max(1, Math.round(token.document.width)), h = Math.max(1, Math.round(token.document.height));
-  for ( let dx = 0; dx < w; dx++ ) for ( let dy = 0; dy < h; dy++ ) taken.add(`${cx + dx},${cy + dy}`);
-  const spots = [];
-  for ( let ring = 1; ring <= range && spots.length < needed; ring++ ) {
-    for ( let x = cx - ring; x < cx + w + ring; x++ ) {
-      for ( let y = cy - ring; y < cy + h + ring; y++ ) {
-        const onRing = (x === cx - ring) || (x === cx + w + ring - 1) || (y === cy - ring) || (y === cy + h + ring - 1);
-        if ( !onRing || taken.has(`${x},${y}`) ) continue;
-        const px = x * size, py = y * size;
-        if ( px < 0 || py < 0 || px >= canvas.dimensions.width || py >= canvas.dimensions.height ) continue;
-        // Don't put a summon on the far side of a wall.
-        const from = token.center, to = { x: px + size / 2, y: py + size / 2 };
-        const blocked = CONFIG.Canvas.polygonBackends.move.testCollision(from, to, { type: "move", mode: "any" });
-        if ( blocked ) continue;
-        taken.add(`${x},${y}`);
-        spots.push({ x: px, y: py });
-        if ( spots.length >= needed ) break;
-      }
-      if ( spots.length >= needed ) break;
-    }
-  }
-  return spots;
+  return createSummoner(await planSummoner(o));
 }
 
 /** Places a summoner's summons next to its token, and into the combat right after it. */
 export async function placeSummons(summonerToken, item) {
+  if ( isLibrarySummon(item) ) await ensureSummon(item.parent, item);
   const info = item.getFlag(MODULE_ID, "summon");
   const summon = info && await fromUuid(info.actorUuid);
   if ( !summon ) return ui.notifications.error("The summon monster for this trait is missing.");
   if ( !summonerToken?.object ) return ui.notifications.warn(`Put ${item.parent.name} on the current scene first.`);
   const token = summonerToken.object;
-  const spots = freeSpacesAround(token, 3, info.count);
+  const size = canvas.grid.size;
+  const spots = freeSpaces({
+    cx: Math.round(token.document.x / size), cy: Math.round(token.document.y / size),
+    w: Math.max(1, Math.round(token.document.width)), h: Math.max(1, Math.round(token.document.height)),
+    range: 3, needed: info.count, from: token.center
+  });
   if ( spots.length < info.count ) ui.notifications.warn(`Only room for ${spots.length} of ${info.count} summons.`);
   if ( !spots.length ) return;
 
@@ -151,7 +185,7 @@ export function addPlaceSummonsButton(message, html) {
   const tokenDoc = scene?.tokens.get(speaker.token) ?? null;
   const actor = tokenDoc?.actor ?? game.actors.get(speaker.actor);
   const item = actor?.items.get(itemId);
-  if ( !item?.getFlag(MODULE_ID, "summon") ) return;
+  if ( !isSummonItem(item) ) return;
   const root = html instanceof HTMLElement ? html : html[0];
   if ( !root || root.querySelector(".dc20mf-place-summons") ) return;
   const button = document.createElement("button");

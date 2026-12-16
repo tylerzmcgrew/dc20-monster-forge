@@ -50,6 +50,9 @@ export function fitsBase(prop, base) {
   const t = tagsOf(prop);
   const sys = base.system ?? {};
   if ( (base.type === "consumable") !== isConsumable(prop) ) return false;
+  // DC20 doesn't say which consumable a consumable property is for, but the name does: Spell Potion, Spell Scroll, Spell Bomb.
+  const kind = /\b(potion|scroll|bomb)\b/i.exec(prop.name)?.[1]?.toLowerCase();
+  if ( kind && base.type === "consumable" && sys.consumableType !== kind ) return false;
   let needed = false, ok = false;
   if ( t.weapon?.active ) {
     needed = true;

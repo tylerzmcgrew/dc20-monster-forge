@@ -1,0 +1,15 @@
+<section class="dc20mf-trait-packs">
+  <p class="hint">Generate Monster, Reroll Traits, Rescale and the encounter builder pick traits from these compendiums.
+    Untick one to leave it out, for example a pack of generic traits that crowds out the ones made for each type.</p>
+  {{#each packs}}
+  <div class="form-group">
+    <label>{{label}} <span class="hint">({{count}} traits, {{module}})</span></label>
+    <input type="checkbox" name="{{id}}" {{#if on}}checked{{/if}}>
+  </div>
+  {{else}}
+  <p>No monster traits found in any compendium.</p>
+  {{/each}}
+  <footer class="form-footer">
+    <button type="submit"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+  </footer>
+</section>

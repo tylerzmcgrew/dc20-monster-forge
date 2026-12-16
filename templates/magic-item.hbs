@@ -14,12 +14,16 @@
       <select name="group"><option value="">Any</option>
         {{#each groups}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
       </select></div>
+    <button type="button" data-action="random" class="dc20mf-random"><i class="fa-solid fa-dice"></i> Random</button>
+    <button type="button" data-action="treasure" class="dc20mf-random" data-tooltip="Roll a treasure: magic items, potions and coin"><i class="fa-solid fa-sack-dollar"></i> Treasure</button>
+  </div>
+  <div class="dc20mf-row">
     <label class="checkbox"><input type="checkbox" name="allowCursed" {{#if s.allowCursed}}checked{{/if}}> Cursed</label>
     <label class="checkbox"><input type="checkbox" name="allowArtifact" {{#if s.allowArtifact}}checked{{/if}}> Artifact</label>
-    <button type="button" data-action="random" class="dc20mf-random"><i class="fa-solid fa-dice"></i> Random</button>
+    <label class="checkbox" data-tooltip="Also use properties that ask a question when the item is made, such as which spell a scroll holds. You answer when you press Make item."><input type="checkbox" name="allowAsking" {{#if s.allowAsking}}checked{{/if}}> Properties that ask a question</label>
   </div>
-  <p class="hint">Random picks a base item and properties within the Max Magic Power. Cursed and Artifact are only used
-    when ticked. You can change anything below before making it.</p>
+  <p class="hint">Random picks a base item and properties within the Max Magic Power. Cursed, Artifact and properties that
+    ask a question are only used when ticked. You can change anything below before making it.</p>
 
   <hr>
   <div class="form-group"><label>Base item</label>
@@ -39,13 +43,22 @@
       <span class="dc20mf-tags">{{tags}}</span>
       {{#if variable}}<input type="number" data-power-for="{{uuid}}" min="{{min}}" value="{{power}}" data-tooltip="Variable Magic Power">
       {{else}}<span class="dc20mf-pow">{{power}}</span>{{/if}}
-      <button type="button" data-action="remove" data-tooltip="Remove"><i class="fa-solid fa-xmark"></i></button>
+      <span class="dc20mf-buttons">
+        <button type="button" data-action="rerollProp" data-tooltip="Swap for another property that fits"><i class="fa-solid fa-dice"></i></button>
+        <button type="button" data-action="remove" data-tooltip="Remove"><i class="fa-solid fa-xmark"></i></button>
+      </span>
     </li>
     {{else}}<li class="dc20mf-empty">None yet: press Random, or add some below.</li>{{/each}}
   </ol>
   {{#each problems}}<p class="dc20mf-problem">{{this}}</p>{{/each}}
-  <button type="button" data-action="create" class="dc20mf-create" {{#unless canCreate}}disabled{{/unless}}>
-    <i class="fa-solid fa-hammer"></i> Make item</button>
+  <div class="dc20mf-row">
+    <div class="form-group"><label>Give to</label>
+      <select name="giveTo"><option value="">Nobody (Items sidebar only)</option>
+        {{#each characters}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+      </select></div>
+    <button type="button" data-action="create" class="dc20mf-create" {{#unless canCreate}}disabled{{/unless}}>
+      <i class="fa-solid fa-hammer"></i> Make item</button>
+  </div>
 
   {{#if base}}
   <hr>

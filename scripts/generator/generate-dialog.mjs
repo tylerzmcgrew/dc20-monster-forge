@@ -1,6 +1,8 @@
 import { MODULE_ID } from "../constants.mjs";
-import { buildMonster } from "./build-monster.mjs";
-import { buildSummoner } from "./summoner.mjs";
+import { createMonster, planMonster } from "./build-monster.mjs";
+import { createSummoner, planSummoner } from "./summoner.mjs";
+import { MonsterPreviewApp } from "./preview-app.mjs";
+import { placeTokens } from "../placement.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -36,19 +38,28 @@ function formHtml(last) {
         <select name="rank">${options(D.monsterRanks, last.rank)}</select></div>
       <div class="form-group"><label>Image</label>
         <div class="form-fields">
-          <input type="text" name="img" value="" placeholder="Optional">
+          <input type="text" name="img" value="${esc(last.img)}" placeholder="Optional">
           <button type="button" class="dc20mf-browse" data-tooltip="Browse"><i class="fa-solid fa-file-import"></i></button>
         </div></div>
       <div class="form-group stacked"><label>Notes (optional)</label>
-        <textarea name="description" rows="3" placeholder="Shown on the monster's sheet"></textarea></div>
+        <textarea name="description" rows="3" placeholder="Shown on the monster's sheet">${esc(last.description)}</textarea></div>
+      <div class="form-group"><label>Preview first</label>
+        <input type="checkbox" name="preview" ${last.preview !== false ? "checked" : ""}></div>
+      <div class="form-group"><label>Place on scene</label>
+        <input type="checkbox" name="place" ${last.place ? "checked" : ""}></div>
       <p class="hint">Stats come from DC20's monster tables. Traits are picked to fit the type and role, within DC20's trait points.</p>
     </div>`;
 }
 
-export async function openGenerateDialog() {
+/**
+ * @param {object} [prefill]  values to fill the form with (the preview's Back button passes what was entered)
+ */
+export async function openGenerateDialog(prefill = null) {
   const last = {
-    name: "", type: "beast", role: "brute", level: 1, size: "medium", tier: "hard", rank: "normal",
-    ...(game.settings.get(MODULE_ID, "lastGenerate") ?? {})
+    name: "", type: "beast", role: "brute", level: 1, size: "medium", tier: "hard", rank: "normal", preview: true,
+    place: false, img: "", description: "",
+    ...(game.settings.get(MODULE_ID, "lastGenerate") ?? {}),
+    ...(prefill ?? {})
   };
   const result = await DialogV2.wait({
     window: { title: "Generate Monster", icon: "fa-solid fa-dragon" },
@@ -76,12 +87,16 @@ export async function openGenerateDialog() {
   if ( !result || result === "cancel" ) return null;
 
   const level = Math.clamp(parseInt(result.level) || 0, 0, 20);
+  const typeLabel = game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureTypes[result.type]);
+  const roleLabel = result.role === "summoner" ? "Summoner"
+    : game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureRoles[result.role]);
   const choice = {
-    name: result.name?.trim() || `${game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureTypes[result.type])} ${result.role === "summoner" ? "Summoner" : game.i18n.localize(CONFIG.DC20RPG.DROPDOWN_DATA.creatureRoles[result.role])}`,
+    name: result.name?.trim() || `${typeLabel} ${roleLabel}`,
     type: result.type, role: result.role, level, size: result.size, tier: result.tier, rank: result.rank,
-    summonType: result.summonType || ""
+    summonType: result.summonType || "", preview: Boolean(result.preview), place: Boolean(result.place)
   };
   await game.settings.set(MODULE_ID, "lastGenerate", { ...choice, name: "" });
+  const entered = { ...choice, name: result.name ?? "", img: result.img ?? "", description: result.description ?? "" };
 
   const notice = ui.notifications.info(`Generating ${choice.name}...`, { permanent: true });
   try {
@@ -90,7 +105,13 @@ export async function openGenerateDialog() {
       img: result.img?.trim() || null,
       description: result.description?.trim() ? `<p>${esc(result.description.trim())}</p>` : null
     };
-    const actor = choice.role === "summoner" ? (await buildSummoner(o)).summoner : await buildMonster(o);
+    const plan = choice.role === "summoner" ? await planSummoner(o) : await planMonster(o);
+    if ( choice.preview ) {
+      new MonsterPreviewApp(plan, { place: choice.place, back: () => openGenerateDialog(entered) }).render(true);
+      return plan;
+    }
+    const actor = plan.summoner ? (await createSummoner(plan)).summoner : await createMonster(plan);
+    if ( choice.place ) await placeTokens([{ actor, count: 1 }]);
     actor.sheet.render(true);
     return actor;
   }
