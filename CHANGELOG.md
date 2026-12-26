@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Fixed:** new monsters (generated, from the encounter builder, summoners and their summons) start at full HP instead of 6. Rescale moves current HP along with the maximum, keeping any damage the monster has taken.
+
 ## 0.2.0 (2026-12-15)
 - **Preview** in Generate Monster (on by default): see the monster's stats, trait points and traits before it is made; reroll any trait, lock the ones you like and reroll the rest, then Create. **Back** returns to the form.
 - **Place on scene** in Generate Monster, the preview and the encounter builder: tokens go in the middle of the current view, without stacking.

@@ -315,6 +315,16 @@ export function pickedTraitData(item, sort) {
   return obj;
 }
 
+/**
+ * Sets a monster's current HP to its maximum, less any damage it has taken. DC20's own scaling changes only the maximum,
+ * which leaves a new monster at the system's default current HP.
+ */
+export async function fillHealth(actor, damage = 0) {
+  const health = actor.system.resources.health;
+  const current = Math.max(1, health.max - damage);
+  if ( health.max > 0 && health.current !== current ) await actor.update({ "system.resources.health.current": current });
+}
+
 /** Makes the monster a plan describes. */
 export async function createMonster(plan) {
   const { data, reactionPoints } = actorData(plan);
@@ -329,6 +339,7 @@ export async function createMonster(plan) {
   // Library traits that summon monsters (Summon Lesser Fiends) get their summon monster now.
   const { ensureSummon, isLibrarySummon } = await import("./summoner.mjs");
   for ( const item of created ) if ( isLibrarySummon(item) ) await ensureSummon(actor, item);
+  await fillHealth(actor);
   return actor;
 }
 

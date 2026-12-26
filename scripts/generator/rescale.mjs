@@ -1,5 +1,5 @@
 import { MODULE_ID } from "../constants.mjs";
-import { attributesFor, baseTraitCost, pickedTraitData, spendLeftover, traitBudget } from "./build-monster.mjs";
+import { attributesFor, baseTraitCost, fillHealth, pickedTraitData, spendLeftover, traitBudget } from "./build-monster.mjs";
 import { pickTraits, traitCost } from "./pick-traits.mjs";
 import { ensureSummon, isLibrarySummon, summonCount } from "./summoner.mjs";
 
@@ -20,6 +20,7 @@ export async function rescaleMonster(actor, level) {
   const M = CONFIG.DC20RPG.MONSTERS;
   const sys = actor.system;
   const oldLevel = sys.details.level ?? 0;
+  const damage = Math.max(0, sys.resources.health.max - sys.resources.health.current);
   const type = sys.details.creatureType, role = sys.details.creatureRole;
   const current = foundry.utils.deepClone(sys.scaling.baseTraits ?? {});
   // Stat boosts are bought again from scratch: start from the base traits the monster had before them.
@@ -106,6 +107,7 @@ export async function rescaleMonster(actor, level) {
   await actor.update(update);
   await actor.update({ "system.scaling.isScalingMonster": true });
   await actor.monsterConfig.scaleToLevel();
+  await fillHealth(actor, damage);
 
   // The notes line about boosts.
   const journal = (actor.system.journal ?? "").replace(/<p><em>Trait points left after its traits went to:<\/em>.*?<\/p>/, "");
