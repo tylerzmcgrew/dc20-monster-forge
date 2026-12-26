@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-26)
 - **Fixed:** new monsters (generated, from the encounter builder, summoners and their summons) start at full HP instead of 6. Rescale moves current HP along with the maximum, keeping any damage the monster has taken.
 
 ## 0.2.0 (2026-12-15)
